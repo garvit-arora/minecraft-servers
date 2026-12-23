@@ -18,9 +18,9 @@ restore_marker = "/home/arduino/uno-host/state/restore.in-progress"
 rclone_config = "/home/arduino/uno-host/rclone/rclone.conf"
 
 [game]
-java_bin = "/home/arduino/uno-host/runtime/jdk-21/bin/java"
+java_bin = "/home/arduino/uno-host/runtime/jdk-25/bin/java"
 paper_jar = "paper.jar"
-paper_build = "1.21.4-232"
+paper_build = "26.1.2-74"
 world_name = "world"
 xms_mb = 512
 xmx_mb = 2048
