@@ -432,8 +432,8 @@
         <div class="panel">
           <div class="panel-header">
             <div>
-              <h2 class="panel-title">Server Logs & Safe Actions</h2>
-              <div class="page-sub">Arbitrary shell execution is disabled by design. Use curated actions below.</div>
+              <h2 class="panel-title">Server Console & Logs</h2>
+              <div class="page-sub">Commands are sent strictly to Minecraft server stdin (no OS shell access).</div>
             </div>
             <div class="row">
               <button class="btn sm" onclick="consoleAct('list')">List Players</button>
@@ -441,7 +441,11 @@
               <button class="btn sm" onclick="consoleAct('whitelist-reload')">Reload Whitelist</button>
             </div>
           </div>
-          <pre class="logs" id="fullLogs">No logs loaded.</pre>
+          <pre class="logs" id="fullLogs" style="margin-bottom:12px;">No logs loaded.</pre>
+          <form class="row" onsubmit="event.preventDefault(); sendConsoleCmd();">
+            <input id="consoleCmd" type="text" class="mono" placeholder="e.g. op I_am_Masky  or  gamerule keepInventory true" style="flex:1; min-width:260px;" maxlength="256" />
+            <button class="btn primary" type="submit">Send Command</button>
+          </form>
         </div>
       </section>
 
@@ -575,6 +579,20 @@ Priority: 0  Weight: 5  Port: 25566  Target: mc.begarvit.tech</pre>
         await api('/api/console/action', { method: 'POST', body: JSON.stringify({ action }) });
         showAlert(`Executed action: ${action}`, 'ok');
         setTimeout(refreshAll, 600);
+      } catch (e) {
+        showAlert(e.message, 'err');
+      }
+    }
+
+    async function sendConsoleCmd() {
+      const input = document.getElementById('consoleCmd');
+      const command = input.value.trim();
+      if (!command) return;
+      try {
+        const res = await api('/api/console/command', { method: 'POST', body: JSON.stringify({ command }) });
+        input.value = '';
+        showAlert(`Sent to server console: ${res.command}`, 'ok');
+        setTimeout(refreshAll, 500);
       } catch (e) {
         showAlert(e.message, 'err');
       }

@@ -39,6 +39,10 @@ class ConsoleActionRequest(BaseModel):
     action: str
 
 
+class ConsoleCommandRequest(BaseModel):
+    command: str
+
+
 SAFE_CONSOLE_ACTIONS: dict[str, str] = {
     "list": "list",
     "save-all": "save-all",
@@ -242,5 +246,22 @@ def build_api_router(controller: HostController, cfg: AppConfig, admin_token: st
             )
         sent = controller.game.send_command(cmd)
         return {"action": body.action, "sent": sent}
+
+    @router.post("/api/console/command", dependencies=[Depends(require_admin)])
+    def console_command(body: ConsoleCommandRequest) -> dict[str, Any]:
+        """Send a command strictly to the Minecraft server stdin (never OS shell)."""
+        raw = body.command.strip()
+        if raw.startswith("/"):
+            raw = raw[1:].strip()
+        if not raw:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Command cannot be empty")
+        if "\n" in raw or "\r" in raw:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Multiline commands are not allowed")
+        if len(raw) > 256:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Command must be <= 256 characters")
+        if not controller.game.is_alive:
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Server is not currently running")
+        sent = controller.game.send_command(raw)
+        return {"command": raw, "sent": sent}
 
     return router
