@@ -1,0 +1,14 @@
+[Unit]
+Description=playit.gg Tunnel Agent (user service)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/home/arduino/uno-host/playit
+ExecStart=/home/arduino/uno-host/bin/playit --secret-path /home/arduino/uno-host/playit/secret --log-path /home/arduino/uno-host/playit/playit.log
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=default.target
