@@ -6,7 +6,7 @@ Wants=network-online.target
 [Service]
 Type=simple
 WorkingDirectory=/home/arduino/uno-host/playit
-ExecStart=/home/arduino/uno-host/bin/playit --secret-path /home/arduino/uno-host/playit/secret --log-path /home/arduino/uno-host/playit/playit.log
+ExecStart=/home/arduino/uno-host/bin/playit --secret-path /home/arduino/uno-host/playit/secret --socket-path /home/arduino/uno-host/playit/playit.sock --log-path /home/arduino/uno-host/playit/playit.log
 Restart=always
 RestartSec=10
 
