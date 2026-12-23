@@ -1,0 +1,39 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+dist/
+build/
+
+# Secrets & live runtime state (NEVER commit!)
+config.toml
+*.token
+admin.token
+rclone.conf
+.env
+.env.*
+*.db
+*.db-shm
+*.db-wal
+
+# Minecraft server binaries, worlds & backups
+server/
+world/
+world_nether/
+world_the_end/
+outbox/
+receipts/
+state/
+logs/
+*.jar
+*.tar.gz
+*.zip
+
+# IDE / OS
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

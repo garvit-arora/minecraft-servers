@@ -1,0 +1,11 @@
+[Unit]
+Description=Run UNO Q Minecraft Backup Uploader every 5 minutes
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=5min
+Persistent=true
+Unit=uno-upload.service
+
+[Install]
+WantedBy=timers.target

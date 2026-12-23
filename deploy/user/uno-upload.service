@@ -1,0 +1,11 @@
+[Unit]
+Description=UNO Q Minecraft Backup Uploader (user service)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+Environment=UNO_HOST_CONFIG=/home/arduino/uno-host/config.toml
+ExecStart=/home/arduino/uno-host/.venv/bin/python -m app.upload --config /home/arduino/uno-host/config.toml
+Nice=15
+IOSchedulingClass=idle

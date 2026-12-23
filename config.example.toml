@@ -1,0 +1,64 @@
+# Copy to /etc/uno-host/config.toml (readable by uno-host, no credentials here).
+
+[host]
+bind_host = "127.0.0.1"
+bind_port = 8080
+# Path to a file containing the admin API token (chmod 600, owned by uno-host).
+admin_token_file = "/var/lib/uno-host/state/admin.token"
+# Allowed Origin hostnames for browser CSRF/same-origin checks.
+allowed_origins = [
+    "http://127.0.0.1:8080",
+    "http://localhost:8080",
+]
+
+[paths]
+server_dir = "/var/lib/uno-host/server"
+state_dir = "/var/lib/uno-host/state"
+outbox_dir = "/var/lib/uno-host/outbox"
+# Directory where uno-upload writes atomic receipt JSON files.
+receipts_dir = "/var/lib/uno-host/receipts"
+# Optional marker file created during manual restore; holds auto-start while present.
+restore_marker = "/var/lib/uno-host/state/restore.in-progress"
+# File containing rclone remote config (only readable by uno-upload).
+rclone_config = "/var/lib/uno-upload/rclone.conf"
+
+[game]
+java_bin = "/usr/bin/java"
+paper_jar = "paper.jar"
+paper_build = "unpinned"
+world_name = "world"
+xms_mb = 512
+xmx_mb = 2048
+# Minimum free memory (MiB) required before starting Paper.
+min_free_ram_mb = 256
+# Seconds to wait for graceful stop before warning (never force-kill as a clean snapshot).
+stop_timeout_sec = 90
+# Crash protection: max automatic restarts within window.
+max_restarts = 3
+restart_window_sec = 600
+
+[backup]
+enabled = true
+# Target interval between automatic backups when server is running (seconds).
+interval_sec = 7200
+# Wait until server has had 0 players for this many seconds before auto-backup.
+empty_grace_sec = 300
+# Show overdue warning after this many seconds since last verified backup.
+overdue_sec = 14400
+# Minimum free disk space (bytes) required after estimated archive size (1 GiB default).
+min_free_bytes = 1073741824
+# Keep at least this many verified local copies when space allows.
+keep_local_verified = 1
+# Countdown seconds sent to in-game chat for confirmed maintenance stops.
+maintenance_countdown_sec = 15
+
+[upload]
+# rclone remote name and base folder (never contains secrets in this file).
+remote_name = "gdrive"
+remote_base_path = "Minecraft/uno-q"
+# Retention policy for verified remote backups created by this app.
+keep_recent = 6
+keep_daily = 7
+min_remote_keep = 2
+# Retry backoff schedule in seconds (5m, 15m, 30m, 60m).
+retry_delays_sec = [300, 900, 1800, 3600]

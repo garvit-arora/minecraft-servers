@@ -1,0 +1,21 @@
+[Unit]
+Description=UNO Q Minecraft Backup Uploader (rclone -> Google Drive)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=uno-upload
+Group=uno-upload
+SupplementaryGroups=uno-host
+Environment=UNO_HOST_CONFIG=/etc/uno-host/config.toml
+ExecStart=/opt/uno-host/.venv/bin/python -m app.upload --config /etc/uno-host/config.toml
+
+Nice=15
+IOSchedulingClass=idle
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadOnlyPaths=/var/lib/uno-host/outbox
+ReadWritePaths=/var/lib/uno-upload /var/lib/uno-host/receipts

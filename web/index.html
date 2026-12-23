@@ -1,0 +1,733 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>UNO Q Server Panel — begarvit.tech</title>
+  <style>
+    :root {
+      --bg: #0b0e14;
+      --surface: #121722;
+      --surface-2: #181f2e;
+      --border: #252f42;
+      --text: #e6ebf5;
+      --muted: #8b98b0;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --err: #ef4444;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; }
+    body {
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    .shell { display: flex; min-height: 100vh; }
+    .sidebar {
+      width: 232px;
+      flex-shrink: 0;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 20px 14px;
+    }
+    .brand { padding: 0 10px 18px; border-bottom: 1px solid var(--border); margin-bottom: 14px; }
+    .brand-title { font-size: 15px; font-weight: 650; letter-spacing: -0.01em; }
+    .brand-sub { font-size: 12px; color: var(--muted); font-family: var(--mono); margin-top: 2px; }
+    .nav { display: flex; flex-direction: column; gap: 2px; }
+    .nav button {
+      all: unset;
+      cursor: pointer;
+      padding: 9px 12px;
+      border-radius: 7px;
+      color: var(--muted);
+      font-weight: 500;
+      font-size: 13.5px;
+      transition: background 0.12s, color 0.12s;
+    }
+    .nav button:hover { background: var(--surface-2); color: var(--text); }
+    .nav button.active { background: rgba(59,130,246,0.14); color: #93c5fd; }
+    .sidebar-foot {
+      margin-top: auto;
+      padding: 14px 10px 0;
+      border-top: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .main { flex: 1; min-width: 0; padding: 24px 32px; max-width: 1120px; }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+    .page-title { font-size: 20px; font-weight: 650; margin: 0; letter-spacing: -0.015em; }
+    .page-sub { color: var(--muted); font-size: 13px; margin-top: 2px; }
+    .auth-bar { display: flex; gap: 8px; align-items: center; }
+    .auth-dot { width: 8px; height: 8px; border-radius: 999px; background: var(--muted); display: inline-block; }
+    .auth-dot.ok { background: var(--ok); }
+    .auth-dot.err { background: var(--err); }
+    input[type=text], input[type=password], input[type=number], select {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 7px;
+      padding: 7px 11px;
+      font-size: 13.5px;
+      font-family: inherit;
+      outline: none;
+    }
+    input:focus, select:focus { border-color: var(--accent); }
+    .btn {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 7px;
+      padding: 7px 14px;
+      font-size: 13px;
+      font-weight: 550;
+      cursor: pointer;
+      transition: background 0.12s, border-color 0.12s;
+    }
+    .btn:hover { border-color: #3b4b68; background: #1e2738; }
+    .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn.primary:hover { background: var(--accent-hover); }
+    .btn.danger { background: rgba(239,68,68,0.12); border-color: rgba(239,68,68,0.45); color: #fca5a5; }
+    .btn.danger:hover { background: rgba(239,68,68,0.2); }
+    .btn.sm { padding: 4px 10px; font-size: 12px; }
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px 20px;
+      margin-bottom: 16px;
+    }
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .panel-title { font-size: 14px; font-weight: 600; margin: 0; }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .stat {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+    }
+    .stat-label { font-size: 11.5px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+    .stat-value { font-size: 19px; font-weight: 650; margin-top: 4px; font-variant-numeric: tabular-nums; }
+    .stat-hint { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 550;
+      border: 1px solid transparent;
+    }
+    .badge.ok { background: rgba(34,197,94,0.12); color: #86efac; border-color: rgba(34,197,94,0.3); }
+    .badge.warn { background: rgba(245,158,11,0.12); color: #fcd34d; border-color: rgba(245,158,11,0.3); }
+    .badge.err { background: rgba(239,68,68,0.12); color: #fca5a5; border-color: rgba(239,68,68,0.3); }
+    .badge.muted { background: var(--surface-2); color: var(--muted); border-color: var(--border); }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .alert {
+      display: none;
+      padding: 10px 14px;
+      border-radius: 8px;
+      margin-bottom: 16px;
+      font-size: 13px;
+      border: 1px solid transparent;
+    }
+    .alert.ok { background: rgba(34,197,94,0.1); border-color: rgba(34,197,94,0.35); color: #bbf7d0; }
+    .alert.warn { background: rgba(245,158,11,0.1); border-color: rgba(245,158,11,0.35); color: #fde68a; }
+    .alert.err { background: rgba(239,68,68,0.1); border-color: rgba(239,68,68,0.35); color: #fecaca; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 550; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; }
+    tr:last-child td { border-bottom: none; }
+    .mono { font-family: var(--mono); font-size: 12.5px; }
+    .logs {
+      background: #070a0f;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 14px;
+      font-family: var(--mono);
+      font-size: 12px;
+      line-height: 1.55;
+      color: #cbd5e1;
+      max-height: 360px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      margin: 0;
+    }
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 14px 18px;
+    }
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    .field label { font-size: 12.5px; color: var(--muted); font-weight: 500; }
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+    .toggle-row small { display: block; color: var(--muted); font-size: 11.5px; }
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+    @media (max-width: 780px) {
+      .shell { flex-direction: column; }
+      .sidebar { width: 100%; border-right: none; border-bottom: 1px solid var(--border); padding: 12px; }
+      .nav { flex-direction: row; flex-wrap: wrap; }
+      .main { padding: 16px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-title">UNO Q Control Panel</div>
+        <div class="brand-sub">begarvit.tech</div>
+      </div>
+      <nav class="nav" id="navTabs">
+        <button class="active" data-tab="overview">Overview</button>
+        <button data-tab="whitelist">Whitelist</button>
+        <button data-tab="settings">Server Settings</button>
+        <button data-tab="backups">Backups</button>
+        <button data-tab="console">Console & Logs</button>
+        <button data-tab="network">Network & Domains</button>
+      </nav>
+      <div class="sidebar-foot">
+        <div>Node: <span class="mono">Groot</span> (ARM64)</div>
+        <div style="margin-top:4px;">Bound: <span class="mono">127.0.0.1:8080</span></div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div>
+          <h1 class="page-title" id="pageTitle">Overview</h1>
+          <div class="page-sub" id="pageSub">Runtime status, lifecycle actions, and node telemetry</div>
+        </div>
+        <div class="auth-bar">
+          <span class="auth-dot" id="authDot"></span>
+          <input id="token" type="password" placeholder="Admin token" style="width:200px;" />
+          <button class="btn" id="connectBtn">Connect</button>
+        </div>
+      </header>
+
+      <div id="alertBox" class="alert"></div>
+
+      <!-- OVERVIEW -->
+      <section class="tab-pane active" id="tab-overview">
+        <div class="stats">
+          <div class="stat">
+            <div class="stat-label">Server State</div>
+            <div class="stat-value" id="statState">—</div>
+            <div class="stat-hint" id="statDesired">Desired: —</div>
+          </div>
+          <div class="stat">
+            <div class="stat-label">Players Online</div>
+            <div class="stat-value" id="statPlayers">—</div>
+            <div class="stat-hint" id="statMode">Mode: —</div>
+          </div>
+          <div class="stat">
+            <div class="stat-label">Memory Available</div>
+            <div class="stat-value" id="statRam">—</div>
+            <div class="stat-hint" id="statRamTotal">Total: —</div>
+          </div>
+          <div class="stat">
+            <div class="stat-label">Disk Free (/home)</div>
+            <div class="stat-value" id="statDisk">—</div>
+            <div class="stat-hint" id="statUptime">Uptime: —</div>
+          </div>
+          <div class="stat">
+            <div class="stat-label">Last Verified Drive</div>
+            <div class="stat-value" id="statVerified">—</div>
+            <div class="stat-hint" id="statLocal">Local: —</div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title">Lifecycle Controls</h2>
+            <span class="badge muted" id="buildBadge">Paper —</span>
+          </div>
+          <div class="row">
+            <button class="btn primary" onclick="act('/api/server/start')">Start Server</button>
+            <button class="btn" onclick="act('/api/server/restart')">Restart</button>
+            <button class="btn danger" onclick="act('/api/server/stop')">Stop (+ Snapshot)</button>
+            <button class="btn" onclick="backup(false)">Snapshot (If Empty)</button>
+            <button class="btn danger" onclick="backup(true)">Maintenance Snapshot</button>
+          </div>
+          <div id="jobStatus" class="page-sub" style="margin-top:12px;"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title">Recent Console Activity</h2>
+            <button class="btn sm" onclick="switchTab('console')">Open Full Log</button>
+          </div>
+          <pre class="logs" id="overviewLogs" style="max-height:180px;">Connect with your admin token to load server telemetry.</pre>
+        </div>
+      </section>
+
+      <!-- WHITELIST -->
+      <section class="tab-pane" id="tab-whitelist">
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">Player Allowlist</h2>
+              <div class="page-sub">Manage permitted usernames for both Mojang-authenticated and offline (cracked) accounts.</div>
+            </div>
+            <div id="wlBadges" class="row"></div>
+          </div>
+          <div class="row" style="margin-bottom:16px;">
+            <input id="wlUsername" type="text" placeholder="Minecraft username (3-16 chars)" style="width:260px;" />
+            <button class="btn primary" onclick="addWhitelist()">Add Player</button>
+          </div>
+          <table>
+            <thead>
+              <tr><th>Username</th><th>Offline UUID</th><th style="width:100px;">Action</th></tr>
+            </thead>
+            <tbody id="wlRows"><tr><td colspan="3" class="page-sub">Not loaded.</td></tr></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- SETTINGS -->
+      <section class="tab-pane" id="tab-settings">
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">Server Configuration (<span class="mono">server.properties</span>)</h2>
+              <div class="page-sub">Validated settings only. Restart the server to apply changes.</div>
+            </div>
+            <button class="btn primary" onclick="saveSettings()">Save Changes</button>
+          </div>
+
+          <div class="form-grid" style="margin-bottom:16px;">
+            <div class="toggle-row">
+              <div>
+                <strong>Allow Cracked Players</strong>
+                <small>Sets <span class="mono">online-mode=false</span>. Keep whitelist on.</small>
+              </div>
+              <input id="setCracked" type="checkbox" />
+            </div>
+            <div class="toggle-row">
+              <div>
+                <strong>Whitelist Enabled</strong>
+                <small>Restrict joins to approved usernames.</small>
+              </div>
+              <input id="setWhitelist" type="checkbox" />
+            </div>
+            <div class="toggle-row">
+              <div>
+                <strong>Enforce Whitelist</strong>
+                <small>Kick removed players on reload.</small>
+              </div>
+              <input id="setEnforceWl" type="checkbox" />
+            </div>
+            <div class="toggle-row">
+              <div>
+                <strong>PvP Combat</strong>
+                <small>Allow player-vs-player damage.</small>
+              </div>
+              <input id="setPvp" type="checkbox" />
+            </div>
+          </div>
+
+          <div class="form-grid">
+            <div class="field">
+              <label for="setMotd">MOTD</label>
+              <input id="setMotd" type="text" maxlength="120" />
+            </div>
+            <div class="field">
+              <label for="setDifficulty">Difficulty</label>
+              <select id="setDifficulty">
+                <option value="peaceful">peaceful</option>
+                <option value="easy">easy</option>
+                <option value="normal">normal</option>
+                <option value="hard">hard</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="setGamemode">Default Gamemode</label>
+              <select id="setGamemode">
+                <option value="survival">survival</option>
+                <option value="creative">creative</option>
+                <option value="adventure">adventure</option>
+                <option value="spectator">spectator</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="setMaxPlayers">Max Players (1–100)</label>
+              <input id="setMaxPlayers" type="number" min="1" max="100" />
+            </div>
+            <div class="field">
+              <label for="setViewDist">View Distance (2–16)</label>
+              <input id="setViewDist" type="number" min="2" max="16" />
+            </div>
+            <div class="field">
+              <label for="setSimDist">Simulation Distance (2–16)</label>
+              <input id="setSimDist" type="number" min="2" max="16" />
+            </div>
+            <div class="field">
+              <label for="setPort">Game Port (1024–65535)</label>
+              <input id="setPort" type="number" min="1024" max="65535" />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- BACKUPS -->
+      <section class="tab-pane" id="tab-backups">
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">Snapshot & Google Drive History</h2>
+              <div class="page-sub">Archives are SHA-256 verified on Drive via independent <span class="mono">rclone</span> uploader.</div>
+            </div>
+            <div class="row">
+              <button class="btn" onclick="backup(false)">Snapshot (If Empty)</button>
+              <button class="btn danger" onclick="backup(true)">Maintenance Snapshot</button>
+            </div>
+          </div>
+          <table>
+            <thead>
+              <tr><th>Backup ID</th><th>Reason</th><th>Size</th><th>Status</th><th>Verified At</th><th>Error</th></tr>
+            </thead>
+            <tbody id="backupRows"><tr><td colspan="6" class="page-sub">No backups recorded.</td></tr></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- CONSOLE -->
+      <section class="tab-pane" id="tab-console">
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">Server Logs & Safe Actions</h2>
+              <div class="page-sub">Arbitrary shell execution is disabled by design. Use curated actions below.</div>
+            </div>
+            <div class="row">
+              <button class="btn sm" onclick="consoleAct('list')">List Players</button>
+              <button class="btn sm" onclick="consoleAct('save-all')">Save World</button>
+              <button class="btn sm" onclick="consoleAct('whitelist-reload')">Reload Whitelist</button>
+            </div>
+          </div>
+          <pre class="logs" id="fullLogs">No logs loaded.</pre>
+        </div>
+      </section>
+
+      <!-- NETWORK & DOMAINS -->
+      <section class="tab-pane" id="tab-network">
+        <div class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title">Connection Endpoints & Domain Plan (<span class="mono">begarvit.tech</span>)</h2>
+            <span class="badge muted">LAN Ready</span>
+          </div>
+          <table>
+            <thead>
+              <tr><th>Scope</th><th>Address</th><th>Purpose</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Home Wi-Fi (LAN)</td><td class="mono">192.168.0.183:25565</td><td>Direct game connection (reserve IP on router DHCP)</td></tr>
+              <tr><td>Admin Dashboard</td><td class="mono">127.0.0.1:8080</td><td>Private SSH tunnel only (<span class="mono">ssh -N -L 8080:127.0.0.1:8080 arduino@192.168.0.183</span>)</td></tr>
+              <tr><td>Primary Subdomain (Planned)</td><td class="mono">mc.begarvit.tech</td><td>DNS <span class="mono">A</span> record (port-forward TCP 25565) or tunnel endpoint</td></tr>
+              <tr><td>Additional Servers (Planned)</td><td class="mono">&lt;name&gt;.begarvit.tech</td><td>Use DNS <span class="mono">SRV</span> (<span class="mono">_minecraft._tcp.&lt;name&gt;.begarvit.tech</span>) to map subdomains to ports/nodes</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="panel">
+          <h2 class="panel-title" style="margin-bottom:8px;">DNS Record Template for Multi-Server Subdomains</h2>
+          <pre class="logs" style="max-height:160px;"># Server 1 (UNO Q — port 25565)
+Type: A    Name: mc            Value: &lt;YOUR_PUBLIC_IP_OR_VPS_IP&gt;
+
+# Server 2 (future node or port 25566 — players type only smp.begarvit.tech)
+Type: SRV  Name: _minecraft._tcp.smp
+Priority: 0  Weight: 5  Port: 25566  Target: mc.begarvit.tech</pre>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const tokenEl = document.getElementById('token');
+    tokenEl.value = sessionStorage.getItem('uno_admin_token') || '';
+
+    const TAB_META = {
+      overview: ['Overview', 'Runtime status, lifecycle actions, and node telemetry'],
+      whitelist: ['Whitelist', 'Control which player usernames may join the server'],
+      settings: ['Server Settings', 'Manage validated server.properties options'],
+      backups: ['Backups', 'Local snapshots and SHA-256 verified Google Drive uploads'],
+      console: ['Console & Logs', 'Inspect live Paper output and trigger safe commands'],
+      network: ['Network & Domains', 'LAN endpoint and begarvit.tech subdomain routing'],
+    };
+
+    function switchTab(name) {
+      document.querySelectorAll('#navTabs button').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+      document.querySelectorAll('.tab-pane').forEach(p => p.classList.toggle('active', p.id === 'tab-' + name));
+      document.getElementById('pageTitle').textContent = TAB_META[name][0];
+      document.getElementById('pageSub').textContent = TAB_META[name][1];
+      if (name === 'whitelist') loadWhitelist();
+      if (name === 'settings') loadSettings();
+      if (name === 'backups') refreshAll();
+    }
+
+    document.querySelectorAll('#navTabs button').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    function headers() {
+      return {
+        'Content-Type': 'application/json',
+        'X-Admin-Token': tokenEl.value.trim(),
+      };
+    }
+
+    function showAlert(msg, kind = 'ok') {
+      const el = document.getElementById('alertBox');
+      el.textContent = msg;
+      el.className = 'alert ' + kind;
+      el.style.display = 'block';
+    }
+
+    function clearAlert() {
+      document.getElementById('alertBox').style.display = 'none';
+    }
+
+    function fmtBytes(b) {
+      if (b == null) return '—';
+      const gb = b / (1024 ** 3);
+      return gb >= 1 ? gb.toFixed(2) + ' GiB' : (b / (1024 ** 2)).toFixed(1) + ' MiB';
+    }
+
+    function fmtAge(sec) {
+      if (sec == null) return 'None';
+      if (sec < 60) return sec + 's ago';
+      if (sec < 3600) return Math.floor(sec / 60) + 'm ago';
+      return (sec / 3600).toFixed(1) + 'h ago';
+    }
+
+    function esc(s) {
+      return String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+    }
+
+    document.getElementById('connectBtn').onclick = () => {
+      sessionStorage.setItem('uno_admin_token', tokenEl.value.trim());
+      clearAlert();
+      refreshAll();
+      loadWhitelist();
+      loadSettings();
+    };
+
+    async function api(path, opts = {}) {
+      const res = await fetch(path, { ...opts, headers: headers() });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+      return data;
+    }
+
+    async function act(path, body = {}) {
+      try {
+        const data = await api(path, { method: 'POST', body: JSON.stringify(body) });
+        document.getElementById('jobStatus').textContent = `Queued job ${data.job_id} (${data.status})`;
+        showAlert(`Action queued (job ${data.job_id}).`, 'ok');
+        setTimeout(refreshAll, 1000);
+      } catch (e) {
+        showAlert(e.message, 'err');
+      }
+    }
+
+    function backup(confirmMaintenance) {
+      if (confirmMaintenance && !confirm('Stop the server with an in-game countdown to capture a backup?')) return;
+      act('/api/backups', { confirm_maintenance_stop: confirmMaintenance });
+    }
+
+    async function consoleAct(action) {
+      try {
+        await api('/api/console/action', { method: 'POST', body: JSON.stringify({ action }) });
+        showAlert(`Executed action: ${action}`, 'ok');
+        setTimeout(refreshAll, 600);
+      } catch (e) {
+        showAlert(e.message, 'err');
+      }
+    }
+
+    async function refreshAll() {
+      if (!tokenEl.value.trim()) return;
+      const dot = document.getElementById('authDot');
+      try {
+        const [s, b, wl] = await Promise.all([
+          api('/api/status'),
+          api('/api/backups'),
+          api('/api/whitelist'),
+        ]);
+        dot.className = 'auth-dot ok';
+
+        document.getElementById('statState').textContent = s.actual_state;
+        document.getElementById('statDesired').textContent = `Desired: ${s.desired_state}`;
+        document.getElementById('statPlayers').textContent = s.metrics.player_count == null ? '—' : s.metrics.player_count;
+        document.getElementById('statMode').textContent = wl.online_mode ? 'Mode: Online (Mojang)' : 'Mode: Offline (Cracked OK)';
+        document.getElementById('statRam').textContent = s.metrics.memory.available_mb == null ? '—' : s.metrics.memory.available_mb + ' MiB';
+        document.getElementById('statRamTotal').textContent = s.metrics.memory.total_mb == null ? 'Total: —' : `Total: ${s.metrics.memory.total_mb} MiB`;
+        document.getElementById('statDisk').textContent = fmtBytes(s.metrics.disk.free_bytes);
+        document.getElementById('statUptime').textContent = s.metrics.uptime_sec == null ? 'Uptime: —' : `Uptime: ${Math.floor(s.metrics.uptime_sec / 60)}m`;
+        document.getElementById('statVerified').textContent = fmtAge(s.metrics.last_verified_backup_age_sec);
+        document.getElementById('statLocal').textContent = `Local: ${fmtAge(s.metrics.last_local_backup_age_sec)}`;
+        document.getElementById('buildBadge').textContent = `Paper ${s.paper_build}`;
+
+        const logText = (s.recent_logs || []).join('\n') || 'No server output yet.';
+        document.getElementById('overviewLogs').textContent = logText;
+        document.getElementById('fullLogs').textContent = logText;
+
+        if (s.hold_reason) showAlert('Startup held: ' + s.hold_reason, 'err');
+        else if (s.metrics.backup_overdue) showAlert('Verified Drive backup is overdue (> 4 hours).', 'warn');
+
+        const tbody = document.getElementById('backupRows');
+        if (!b.backups || b.backups.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="6" class="page-sub">No backups recorded yet.</td></tr>';
+        } else {
+          tbody.innerHTML = b.backups.map(r => {
+            const cls = r.upload_status === 'verified' ? 'ok' : (r.upload_status === 'pending' ? 'warn' : 'err');
+            return `<tr>
+              <td class="mono">${esc(r.backup_id)}</td>
+              <td>${esc(r.reason)}</td>
+              <td>${fmtBytes(r.archive_size)}</td>
+              <td><span class="badge ${cls}">${esc(r.upload_status)}</span></td>
+              <td class="mono">${esc(r.verified_at || '—')}</td>
+              <td>${esc(r.last_error || '')}</td>
+            </tr>`;
+          }).join('');
+        }
+      } catch (e) {
+        dot.className = 'auth-dot err';
+      }
+    }
+
+    async function loadWhitelist() {
+      if (!tokenEl.value.trim()) return;
+      try {
+        const wl = await api('/api/whitelist');
+        document.getElementById('wlBadges').innerHTML =
+          `<span class="badge ${wl.enabled ? 'ok' : 'warn'}">Whitelist: ${wl.enabled ? 'ON' : 'OFF'}</span>` +
+          `<span class="badge ${wl.online_mode ? 'muted' : 'warn'}">${wl.online_mode ? 'Online Mode' : 'Cracked Allowed'}</span>`;
+        const tbody = document.getElementById('wlRows');
+        if (!wl.players.length) {
+          tbody.innerHTML = '<tr><td colspan="3" class="page-sub">No players whitelisted yet.</td></tr>';
+        } else {
+          tbody.innerHTML = wl.players.map(p => `<tr>
+            <td><strong>${esc(p.name)}</strong></td>
+            <td class="mono">${esc(p.uuid)}</td>
+            <td><button class="btn danger sm" onclick="removeWhitelist('${esc(p.name)}')">Remove</button></td>
+          </tr>`).join('');
+        }
+      } catch (e) {
+        showAlert(e.message, 'err');
+      }
+    }
+
+    async function addWhitelist() {
+      const input = document.getElementById('wlUsername');
+      const username = input.value.trim();
+      if (!username) return;
+      try {
+        const res = await api('/api/whitelist', { method: 'POST', body: JSON.stringify({ username }) });
+        input.value = '';
+        showAlert(`Added ${res.added} to whitelist${res.live_reloaded ? ' (reloaded live).' : '.'}`, 'ok');
+        loadWhitelist();
+      } catch (e) {
+        showAlert(e.message, 'err');
+      }
+    }
+
+    async function removeWhitelist(username) {
+      if (!confirm(`Remove ${username} from whitelist?`)) return;
+      try {
+        await api(`/api/whitelist/${encodeURIComponent(username)}`, { method: 'DELETE' });
+        showAlert(`Removed ${username} from whitelist.`, 'ok');
+        loadWhitelist();
+      } catch (e) {
+        showAlert(e.message, 'err');
+      }
+    }
+
+    async function loadSettings() {
+      if (!tokenEl.value.trim()) return;
+      try {
+        const data = await api('/api/settings');
+        const s = data.settings || {};
+        document.getElementById('setCracked').checked = s['online-mode'] === false;
+        document.getElementById('setWhitelist').checked = s['white-list'] !== false;
+        document.getElementById('setEnforceWl').checked = s['enforce-whitelist'] !== false;
+        document.getElementById('setPvp').checked = s['pvp'] !== false;
+        document.getElementById('setMotd').value = s['motd'] || '';
+        document.getElementById('setDifficulty').value = s['difficulty'] || 'normal';
+        document.getElementById('setGamemode').value = s['gamemode'] || 'survival';
+        document.getElementById('setMaxPlayers').value = s['max-players'] ?? 5;
+        document.getElementById('setViewDist').value = s['view-distance'] ?? 5;
+        document.getElementById('setSimDist').value = s['simulation-distance'] ?? 3;
+        document.getElementById('setPort').value = s['server-port'] ?? 25565;
+      } catch (e) {
+        showAlert(e.message, 'err');
+      }
+    }
+
+    async function saveSettings() {
+      const settings = {
+        'online-mode': !document.getElementById('setCracked').checked,
+        'white-list': document.getElementById('setWhitelist').checked,
+        'enforce-whitelist': document.getElementById('setEnforceWl').checked,
+        'pvp': document.getElementById('setPvp').checked,
+        'motd': document.getElementById('setMotd').value,
+        'difficulty': document.getElementById('setDifficulty').value,
+        'gamemode': document.getElementById('setGamemode').value,
+        'max-players': parseInt(document.getElementById('setMaxPlayers').value, 10),
+        'view-distance': parseInt(document.getElementById('setViewDist').value, 10),
+        'simulation-distance': parseInt(document.getElementById('setSimDist').value, 10),
+        'server-port': parseInt(document.getElementById('setPort').value, 10),
+      };
+      try {
+        const res = await api('/api/settings', { method: 'PUT', body: JSON.stringify({ settings }) });
+        showAlert(res.restart_required ? 'Settings saved. Restart the server to apply.' : 'Settings saved.', 'ok');
+        refreshAll();
+      } catch (e) {
+        showAlert(e.message, 'err');
+      }
+    }
+
+    if (tokenEl.value) {
+      refreshAll();
+      loadWhitelist();
+      loadSettings();
+    }
+    setInterval(refreshAll, 5000);
+  </script>
+</body>
+</html>

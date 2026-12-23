@@ -1,0 +1,18 @@
+# Baseline Minecraft Java server.properties for Arduino UNO Q (4 GB ARM64)
+motd=UNO Q Private World
+online-mode=false
+white-list=true
+enforce-whitelist=true
+enable-rcon=false
+enable-query=false
+server-port=25565
+max-players=5
+view-distance=5
+simulation-distance=3
+spawn-protection=0
+difficulty=normal
+gamemode=survival
+allow-flight=false
+pvp=true
+sync-chunk-writes=true
+network-compression-threshold=256

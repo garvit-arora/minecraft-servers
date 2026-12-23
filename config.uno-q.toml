@@ -1,0 +1,48 @@
+# Live config for Arduino UNO Q ("Groot") — user-space deployment on the 17 GiB /home/arduino partition.
+
+[host]
+bind_host = "127.0.0.1"
+bind_port = 8080
+admin_token_file = "/home/arduino/uno-host/state/admin.token"
+allowed_origins = [
+    "http://127.0.0.1:8080",
+    "http://localhost:8080",
+]
+
+[paths]
+server_dir = "/home/arduino/uno-host/server"
+state_dir = "/home/arduino/uno-host/state"
+outbox_dir = "/home/arduino/uno-host/outbox"
+receipts_dir = "/home/arduino/uno-host/receipts"
+restore_marker = "/home/arduino/uno-host/state/restore.in-progress"
+rclone_config = "/home/arduino/uno-host/rclone/rclone.conf"
+
+[game]
+java_bin = "/home/arduino/uno-host/runtime/jdk-21/bin/java"
+paper_jar = "paper.jar"
+paper_build = "1.21.4-232"
+world_name = "world"
+xms_mb = 512
+xmx_mb = 2048
+min_free_ram_mb = 256
+stop_timeout_sec = 90
+max_restarts = 3
+restart_window_sec = 600
+
+[backup]
+enabled = true
+interval_sec = 7200
+empty_grace_sec = 300
+overdue_sec = 14400
+min_free_bytes = 1073741824
+keep_local_verified = 1
+maintenance_countdown_sec = 15
+
+[upload]
+rclone_bin = "/home/arduino/uno-host/bin/rclone"
+remote_name = "gdrive"
+remote_base_path = "Minecraft/uno-q"
+keep_recent = 6
+keep_daily = 7
+min_remote_keep = 2
+retry_delays_sec = [300, 900, 1800, 3600]
